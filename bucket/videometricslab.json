@@ -1,0 +1,49 @@
+{
+    "version": "3.0",
+    "description": "Calculate up to 19 video quality metrics (VMAF, HDR VMAF, SSIMULACRA2, Butteraugli, ColorVideo VDP, MS-SSIM, CAMBI, CIEDE2000, PSNR, SSIM, XPSNR) on CPU and GPU, with frame-exact side-by-side playback comparison.",
+    "homepage": "https://github.com/4KVCD/VideoMetricsLab",
+    "license": "MIT",
+    "notes": [
+        "All user data (settings.json, saved scores in results_cache\\, logs\\, gpu_checks.json, and any in-app downloaded ffmpeg\\) is persisted in '$persist_dir\\data' via the VML_HOME environment variable instead of '%USERPROFILE%\\.videometricslab'.",
+        "If you previously used VideoMetricsLab outside Scoop, copy the contents of '%USERPROFILE%\\.videometricslab' into '$persist_dir\\data'.",
+        "Requires FFmpeg 9+ with ffmpeg, ffprobe, and libvmaf on PATH (e.g. 'scoop install ffmpeg'), or let VideoMetricsLab download it on first launch.",
+        "Close VideoMetricsLab before running 'scoop update videometricslab'."
+    ],
+    "suggest": {
+        "FFmpeg": "ffmpeg"
+    },
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/4KVCD/VideoMetricsLab/releases/download/v3.0/VideoMetricsLab-windows.zip",
+            "hash": "78117ffd08c5bee5d73daa0cd5617cba1a544c65dbd1673cf2d40e33da741a23"
+        }
+    },
+    "extract_dir": "VideoMetricsLab",
+    "env_set": {
+        "VML_HOME": "$persist_dir\\data"
+    },
+    "persist": "data",
+    "bin": [
+        "VideoMetricsLab.exe",
+        "VideoMetricsLab-cli.exe"
+    ],
+    "shortcuts": [
+        [
+            "VideoMetricsLab.exe",
+            "VideoMetricsLab"
+        ]
+    ],
+    "checkver": {
+        "github": "https://github.com/4KVCD/VideoMetricsLab"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/4KVCD/VideoMetricsLab/releases/download/v$version/VideoMetricsLab-windows.zip"
+            }
+        },
+        "hash": {
+            "url": "$url.sha256"
+        }
+    }
+}
