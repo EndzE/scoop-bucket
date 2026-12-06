@@ -11,11 +11,11 @@
     "architecture": {
         "64bit": {
             "url": "https://github.com/gelenmedya/rustyfiles/releases/download/v1.1.2/rustyfiles-win-Portable.zip",
-            "hash": "sha256:c395def315e1aa02ac214603434aeebc8b3d1dc7d7a9469254eb7af879319434"
+            "hash": "c395def315e1aa02ac214603434aeebc8b3d1dc7d7a9469254eb7af879319434"
         },
         "arm64": {
             "url": "https://github.com/gelenmedya/rustyfiles/releases/download/v1.1.2/rustyfiles-win-arm64-Portable.zip",
-            "hash": "sha256:bd1e297b758c5a25725cc362fcec2ab84a46d2790c8545e808ec395976e21464"
+            "hash": "bd1e297b758c5a25725cc362fcec2ab84a46d2790c8545e808ec395976e21464"
         }
     },
     "persist": "data",
@@ -27,8 +27,9 @@
         ]
     ],
     "checkver": {
-        "url": "https://api.github.com/repos/gelenmedya/rustyfiles/releases?per_page=10",
-        "regex": "\"browser_download_url\"\\s*:\\s*\"https://github\\.com/gelenmedya/rustyfiles/releases/download/v([\\d.]+)/rustyfiles-win-Portable\\.zip\""
+        "github": "https://api.github.com/repos/gelenmedya/rustyfiles/releases?per_page=10",
+        "jsonpath": "$[?(@.draft == false && @.prerelease == false)].assets[*].browser_download_url",
+        "regex": "releases/download/v([\\d.]+)/rustyfiles-win-Portable\\.zip"
     },
     "autoupdate": {
         "architecture": {
