@@ -5,7 +5,6 @@
     "license": "MIT",
     "notes": [
         "Close rustyfiles (including background/tray process, DirectLook, and Dock if enabled) before 'scoop update rusty-files'.",
-        "Portable mode is kept enabled (.portable beside current\\): settings, history, layouts, tags, logs, jobs, and drive index are stored in data\\ and persisted across updates via Scoop's persist directory.",
         "If you turned on Windows integrations (default file manager or Open/Save dialogs), turn them off under Settings > Advanced before uninstalling."
     ],
     "architecture": {
