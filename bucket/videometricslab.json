@@ -1,18 +1,16 @@
 {
-    "version": "3.0",
+    "version": "3.1.1",
     "description": "Calculate up to 19 video quality metrics (VMAF, HDR VMAF, SSIMULACRA2, Butteraugli, ColorVideo VDP, MS-SSIM, CAMBI, CIEDE2000, PSNR, SSIM, XPSNR) on CPU and GPU, with frame-exact side-by-side playback comparison.",
     "homepage": "https://github.com/4KVCD/VideoMetricsLab",
     "license": "MIT",
-    "notes": [
-        "Requires FFmpeg 9+ with ffmpeg, ffprobe, and libvmaf on PATH (e.g. 'scoop install ffmpeg'), or let VideoMetricsLab download it on first launch.",
-    ],
+    "notes": "Requires FFmpeg 9+ with ffmpeg, ffprobe, and libvmaf on PATH (e.g. 'scoop install ffmpeg'), or let VideoMetricsLab download it on first launch.",
     "suggest": {
         "FFmpeg": "ffmpeg"
     },
     "architecture": {
         "64bit": {
-            "url": "https://github.com/4KVCD/VideoMetricsLab/releases/download/v3.0/VideoMetricsLab-windows.zip",
-            "hash": "78117ffd08c5bee5d73daa0cd5617cba1a544c65dbd1673cf2d40e33da741a23"
+            "url": "https://github.com/4KVCD/VideoMetricsLab/releases/download/v3.1.1/VideoMetricsLab-windows.zip",
+            "hash": "2e3e264a766dd6dbefdd56fa14d34ac3c823e9ed50619e5b4ef23ef332c74bac"
         }
     },
     "extract_dir": "VideoMetricsLab",
