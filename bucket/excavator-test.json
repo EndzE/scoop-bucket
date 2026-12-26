@@ -1,0 +1,14 @@
+{
+    "version": "0.0.1",
+    "description": "Temporary test manifest for verifying Excavator failure issue reporting",
+    "homepage": "https://github.com/FN-FAL113/server-picker-x",
+    "license": "MIT",
+    "url": "https://github.com/FN-FAL113/server-picker-x/releases/download/v1.2.0/ServerPickerX.zip",
+    "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "checkver": {
+        "github": "https://github.com/FN-FAL113/server-picker-x"
+    },
+    "autoupdate": {
+        "url": "https://github.com/FN-FAL113/server-picker-x/releases/download/v$version/ServerPickerX-RENAMED.zip"
+    }
+}
