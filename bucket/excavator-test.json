@@ -9,6 +9,6 @@
         "github": "https://github.com/FN-FAL113/server-picker-x"
     },
     "autoupdate": {
-        "url": "https://github.com/FN-FAL113/server-picker-x/releases/download/v$version/ServerPickerX-RENAMED.zip"
+        "url": "https://github.com/FN-FAL113/server-picker-x/releases/download/v$version/ServerPickerX-Windows.zip"
     }
 }
