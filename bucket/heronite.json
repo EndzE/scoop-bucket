@@ -3,7 +3,7 @@
     "description": "Every game you own in one fast native launcher: Steam, Epic Games, GOG, Amazon Games, Xbox, emulators and more.",
     "homepage": "https://heronite.app",
     "license": "GPL-3.0-only",
-    "notes": "In portable mode Heronite does not register heronite:// protocol links on its own.",
+    "notes": "In portable mode, Heronite does not register 'heronite://' protocol links.",
     "architecture": {
         "64bit": {
             "url": "https://github.com/RafaelGoulartB/Heronite/releases/download/v2.4.0/Heronite-Portable-x86_64.zip",

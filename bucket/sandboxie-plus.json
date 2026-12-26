@@ -7,11 +7,8 @@
         "url": "https://github.com/sandboxie-plus/Sandboxie/blob/HEAD/LICENSE.Plus"
     },
     "notes": [
-        "Portable-mode install (/portable=1): unlike the official Nonportable bucket's sandboxie-plus-np, no driver/service is pre-registered and no admin rights are needed.",
-        "On first SandMan.exe launch it will ask (elevated) to install/start the SbieDrv/SbieSvc driver - normal for portable mode.",
-        "If sandboxes were used, uninstalling without admin may leave SbieSvc/SbieDrv behind; run KmdUtil uninstall with elevation in that case.",
-        "Sandboxie.ini (boxes and box settings, incl. DefaultBox) and the UI config (Sandboxie-Plus.ini) are persisted: UI settings live in PlusData\\ because SandMan atomically replaces its config file, which would break a plain file hardlink.",
-        "For command-line usage, see: https://sandboxie-plus.com/sandboxie/startcommandline/. Please note that `sandboxie-start` should be used instead of the `start` command mentioned in the documentation."
+        "First launch prompts for admin to start SbieDrv/SbieSvc; uninstalling without admin may leave them behind (remove with elevated 'KmdUtil uninstall').",
+        "Use 'sandboxie-start' instead of 'start' for CLI usage (https://sandboxie-plus.com/sandboxie/startcommandline/)."
     ],
     "architecture": {
         "64bit": {
