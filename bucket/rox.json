@@ -1,0 +1,41 @@
+{
+    "version": "2.3.0",
+    "description": "Fast desktop music player for large local libraries with composable panels, deep tagging, ReplayGain, acoustic similarity, shaders, plugins, and MCP control, written in Rust.",
+    "homepage": "https://rox.music",
+    "license": "AGPL-3.0-only",
+    "notes": "For 'rox-mcp', pass '--data-dir' pointing to 'rox-data' (see Settings > MCP); without it, rox-mcp targets '%APPDATA%\\rox'.",
+    "suggest": {
+        "FFmpeg": "ffmpeg"
+    },
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/zealsprince/rox/releases/download/v2.3.0/rox-2.3.0-windows-x86_64.zip",
+            "hash": "00828197ee6efbdfdd0059a87ab8b680f903de72dcca51918b3ed9c7483c9a32"
+        }
+    },
+    "post_install": "if (!(Test-Path \"$dir\\portable\")) { New-Item -Path \"$dir\\portable\" -ItemType File -Force | Out-Null }",
+    "persist": "rox-data",
+    "bin": [
+        "rox.exe",
+        "rox-mcp.exe"
+    ],
+    "shortcuts": [
+        [
+            "rox.exe",
+            "rox"
+        ]
+    ],
+    "checkver": {
+        "github": "https://github.com/zealsprince/rox"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/zealsprince/rox/releases/download/v$version/rox-$version-windows-x86_64.zip"
+            }
+        },
+        "hash": {
+            "url": "$baseurl/SHA256SUMS.txt"
+        }
+    }
+}
