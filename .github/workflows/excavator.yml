@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 jobs:
   excavate:
@@ -14,8 +15,17 @@ jobs:
     runs-on: windows-latest
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Restore failure state
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/excavator-state
+          key: excavator-state-${{ github.run_id }}
+          restore-keys: |
+            excavator-state-
 
       - name: Install Scoop
         shell: pwsh
@@ -29,12 +39,58 @@ jobs:
         run: |
           $dir = "${{ github.workspace }}\bucket"
           $checkver = "$env:USERPROFILE\scoop\apps\scoop\current\bin\checkver.ps1"
-          foreach ($f in (Get-ChildItem "$dir\*.json")) {
+          $results = [System.Collections.Generic.List[hashtable]]::new()
+
+          foreach ($f in (Get-ChildItem "$dir\*.json" | Sort-Object Name)) {
             $name = [System.IO.Path]::GetFileNameWithoutExtension($f.Name)
+            $before = Get-Content $f.FullName -Raw | ConvertFrom-Json
+            if (-not $before.checkver) { continue }
+            $verBefore = [string]$before.version
+
             Write-Host "-- $($f.Name)"
-            $out = & $checkver $name -u -dir $dir 2>&1 | Out-String
-            Write-Host $out
+            $parts = [System.Collections.Generic.List[string]]::new()
+            $thrown = $null
+            try {
+              & $checkver $name -u -dir $dir -ThrowError *>&1 | ForEach-Object {
+                if ($_ -is [System.Management.Automation.InformationRecord] -and $_.MessageData -is [System.Management.Automation.HostInformationMessage]) {
+                  $m = $_.MessageData
+                  $parts.Add($(if ($m.NoNewLine) { $m.Message } else { "$($m.Message)`n" }))
+                } else {
+                  $parts.Add("$($_)`n")
+                }
+              }
+            } catch {
+              $thrown = $_.Exception.Message
+            }
+
+            $text = (-join $parts).Trim()
+            if ($text) { Write-Host $text }
+            if ($thrown) { Write-Host "ERROR: $thrown" }
+
+            $after = Get-Content $f.FullName -Raw | ConvertFrom-Json
+            $verAfter = [string]$after.version
+            $updated = ($verAfter -ne $verBefore) -or ($text -match "(?m)^Writing updated $([regex]::Escape($name)) manifest\b")
+            $upToDate = (-not $thrown) -and ($text -match "(?m)^$([regex]::Escape($name)):\s+$([regex]::Escape($verBefore))\s*$")
+
+            $status = if (-not $thrown -and $updated) {
+              'updated'
+            } elseif ($upToDate) {
+              'ok'
+            } else {
+              'failed'
+            }
+
+            $log = (@($text, $(if ($thrown) { "ERROR: $thrown" })) | Where-Object { $_ }) -join "`n"
+            $results.Add(@{
+              name      = $name
+              verBefore = $verBefore
+              verAfter  = $verAfter
+              status    = $status
+              log       = $log
+            })
           }
+
+          $results | ConvertTo-Json -AsArray -Depth 5 | Set-Content (Join-Path $env:RUNNER_TEMP 'excavator-results.json')
 
       - name: Commit and push
         shell: pwsh
@@ -49,3 +105,113 @@ jobs:
             git commit -m "$([System.IO.Path]::GetFileNameWithoutExtension($rel)): Update to version $($m.version)"
           }
           git push
+
+      - name: Report failures and update issues
+        shell: pwsh
+        run: |
+          $label = 'autoupdate-failed'
+          $repo = $env:GITHUB_REPOSITORY
+          $runUrl = "$($env:GITHUB_SERVER_URL)/$repo/actions/runs/$($env:GITHUB_RUN_ID)"
+          $threshold = if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') { 1 } else { 2 }
+
+          $resultsPath = Join-Path $env:RUNNER_TEMP 'excavator-results.json'
+          $results = @(Get-Content $resultsPath -Raw | ConvertFrom-Json)
+
+          $stateDir = Join-Path $env:RUNNER_TEMP 'excavator-state'
+          New-Item -ItemType Directory -Force -Path $stateDir | Out-Null
+          $stateFile = Join-Path $stateDir 'strikes.json'
+          $strikes = @{}
+          if (Test-Path $stateFile) {
+            $loaded = Get-Content $stateFile -Raw | ConvertFrom-Json -AsHashtable
+            if ($loaded) { $strikes = $loaded }
+          }
+
+          $issuesRaw = gh issue list --repo $repo --label $label --state open --limit 100 --json number,title | Out-String
+          if ($LASTEXITCODE -ne 0) { throw "Failed to list open issues: $issuesRaw" }
+          $openIssues = @($issuesRaw | ConvertFrom-Json)
+
+          $labelEnsured = $false
+          $summaryRows = [System.Collections.Generic.List[string]]::new()
+
+          foreach ($r in $results) {
+            $name = $r.name
+            $title = "autoupdate: $name failed"
+            $existing = $openIssues | Where-Object { $_.title -eq $title } | Select-Object -First 1
+
+            if ($r.status -eq 'failed') {
+              $count = 1 + $(if ($strikes.ContainsKey($name)) { [int]$strikes[$name] } else { 0 })
+              $strikes[$name] = $count
+
+              if ($count -ge $threshold) {
+                if (-not $labelEnsured) {
+                  gh label create $label --repo $repo --description 'Automated Excavator checkver/autoupdate failure' --color 'd73a4a' --force | Out-Null
+                  $labelEnsured = $true
+                }
+
+                $rawLog = [string]$r.log
+                $logText = if ($rawLog.Length -gt 4000) { $rawLog.Substring(0, 4000) + "`n...(truncated)" } else { $rawLog }
+                if (-not $logText) { $logText = '(no output captured)' }
+
+                $body = @"
+          Excavator failed to check or update ``$name``.
+
+          - **Manifest:** [``bucket/$name.json``]($($env:GITHUB_SERVER_URL)/$repo/blob/main/bucket/$name.json)
+          - **Current version:** ``$($r.verBefore)``
+          - **Consecutive failures:** $count
+          - **Latest run:** [#$($env:GITHUB_RUN_NUMBER)]($runUrl)
+
+          <details open>
+          <summary>Output</summary>
+
+          ``````text
+          $logText
+          ``````
+
+          </details>
+
+          This issue will close automatically once ``$name`` succeeds on a future Excavator run.
+          "@
+                $bodyFile = Join-Path $env:RUNNER_TEMP "issue-$name.md"
+                Set-Content -Path $bodyFile -Value $body
+
+                if ($existing) {
+                  gh issue edit $existing.number --repo $repo --body-file $bodyFile | Out-Null
+                  if ($LASTEXITCODE -ne 0) { throw "Failed to update issue #$($existing.number)" }
+                  $summaryRows.Add("| ``$name`` | Failed ($count) | Updated #$($existing.number) |")
+                } else {
+                  $createdUrl = (gh issue create --repo $repo --title $title --label $label --body-file $bodyFile | Out-String).Trim()
+                  if ($LASTEXITCODE -ne 0) { throw "Failed to create issue for $name" }
+                  $summaryRows.Add("| ``$name`` | Failed ($count) | Opened $createdUrl |")
+                }
+              } else {
+                $summaryRows.Add("| ``$name`` | Failed ($count/$threshold) | Waiting before opening issue |")
+              }
+            } else {
+              $null = $strikes.Remove($name)
+
+              if ($existing) {
+                gh issue close $existing.number --repo $repo --comment "Resolved: ``$name`` passed in [run #$($env:GITHUB_RUN_NUMBER)]($runUrl) (version ``$($r.verAfter)``)." | Out-Null
+                $summaryRows.Add("| ``$name`` | $($r.status) ($($r.verAfter)) | Closed #$($existing.number) |")
+              } elseif ($r.status -eq 'updated') {
+                $summaryRows.Add("| ``$name`` | Updated ($($r.verBefore) -> $($r.verAfter)) | - |")
+              }
+            }
+          }
+
+          $strikes | ConvertTo-Json | Set-Content -Path $stateFile
+
+          $updatedCount = @($results | Where-Object { $_.status -eq 'updated' }).Count
+          $failedCount = @($results | Where-Object { $_.status -eq 'failed' }).Count
+          $okCount = @($results | Where-Object { $_.status -eq 'ok' }).Count
+
+          $summary = @(
+            "### Excavator Summary"
+            "- **Updated:** $updatedCount | **Up to date:** $okCount | **Failed:** $failedCount"
+            ""
+          )
+          if ($summaryRows.Count -gt 0) {
+            $summary += "| App | Status | Issue |"
+            $summary += "| --- | --- | --- |"
+            $summary += $summaryRows
+          }
+          $summary -join "`n" | Add-Content -Path $env:GITHUB_STEP_SUMMARY
